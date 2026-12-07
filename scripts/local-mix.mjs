@@ -6,7 +6,7 @@
  * the scene flag + the shared clock) computes the same mix on every seat by itself; it needs LOCAL sounds whose gain it moves many
  * times a second, with no document and no socket. This file is that service; the pad's descriptors stay the catalogue.
  *
- * Reached as `game.modules.get("tabletop-audio-soundpads").api.local` (set on "ready"), version `v` 1:
+ * Reached as `game.modules.get("moinens-soundpad").api.local` (before 1.0.0 the id was "tabletop-audio-soundpads") (set on "ready"), version `v` 1:
  *   v                       1
  *   layer(padId, layerId)   -> Promise<{ src, label, gain, loop, type, sprites } | null>  a pad layer's LOCAL file (null: no pad, no
  *                           layer or no local copy - the CDN cannot be streamed, README). `gain` is the pad's raw default gain.
@@ -43,7 +43,7 @@ export async function makeSound(src, context) {
   try {
     if (!sound.failed && filtersAllowed() && game.modules.get(FILTERS_ID)?.active) game.modules.get(FILTERS_ID).api?.attachGlobal?.(sound);
   } catch (err) {
-    console.warn("tabletop-audio-soundpads | sound filters unavailable", err);
+    console.warn("moinens-soundpad | sound filters unavailable", err);
   }
   return sound;
 }
@@ -86,7 +86,7 @@ class Bed {
         const dur = this.sound.duration || 0;
         await this.sound.play({ loop: true, volume: 0, offset: dur ? this.offset % dur : 0 });
         if ( !this.dead ) this.#fade(this.target, ms);
-      } catch (err) { this.failed = true; console.warn(`tabletop-audio-soundpads | local bed ${this.id}`, err); }
+      } catch (err) { this.failed = true; console.warn(`moinens-soundpad | local bed ${this.id}`, err); }
       finally { this.loading = null; }
     })();
   }
@@ -160,7 +160,7 @@ class Mix {
       return true;
     } catch (err) {
       entry.pending = false;
-      console.warn(`tabletop-audio-soundpads | local shot ${src}`, err);
+      console.warn(`moinens-soundpad | local shot ${src}`, err);
       return false;
     }
   }

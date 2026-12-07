@@ -1,7 +1,7 @@
 /**
  * UI SOUNDS: short interface cues another module plays for the ONE user who acted (a click on a sheet, an item dropped, ...).
  *
- * Reached as `game.modules.get("tabletop-audio-soundpads").api.ui` (set when the module's api object is, on "ready"); the hook
+ * Reached as `game.modules.get("moinens-soundpad").api.ui` (before 1.0.0 the id was "tabletop-audio-soundpads") (set when the module's api object is, on "ready"); the hook
  * "tabletopAudioUiReady" (ui) fires once it is reachable there, so a consumer that started earlier can register then.
  *   v                          2 (1 + areas: the one click dispatcher, ui-press.mjs; a consumer that needs areas checks v >= 2)
  * SYSTEM-AGNOSTIC: this file knows no game system. Each system's module brings its own cue set (which file for which action) and
@@ -55,7 +55,7 @@ import { addPartner, integrationOn, uiKey } from "./integrations.mjs";
 import { moduleOnServer } from "./packs.mjs";
 import { addArea, removeAreas, cancelHeld, pressStats } from "./ui-press.mjs";
 
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID, legacyActive } from "./ids.mjs";
 const CHANNEL = "interface";
 const PLAYS_KEPT = 30;
 
@@ -317,6 +317,7 @@ function attach(api) {
 
 Hooks.on?.("tabletopAudioIntegrationsChanged", () => SWITCHES.clear());
 Hooks.once("init", () => {
+  if (legacyActive()) return; // passive while the old module is active (ids.mjs): no setting, no api.ui
   try {
     game.settings.register(MODULE_ID, VOLUME_SETTING, { scope: "client", config: false, type: Object, default: {},
       onChange: (v) => { volumesCache = v && typeof v === "object" ? v : {}; } });

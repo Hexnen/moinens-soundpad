@@ -21,7 +21,8 @@
  * The first part is pure (node tests); Foundry is only touched inside functions.
  */
 
-export const MODULE_ID = "tabletop-audio-soundpads";
+export { MODULE_ID } from "./ids.mjs";
+import { MODULE_ID } from "./ids.mjs";
 export const SETTING = "integrations";
 export const PACK_KEY = "pack:";
 /** The world switches that are not packs, in display order. */

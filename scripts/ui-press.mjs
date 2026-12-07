@@ -120,7 +120,7 @@ export function addArea(owner, def, play) {
     drop: typeof def.drop === "function" ? def.drop : null
   };
   if (area.selector) {      // a selector the browser refuses would break every press: refused here instead
-    try { globalThis.document?.createElement("div").matches(area.selector); } catch (err) { console.warn(`tabletop-audio-soundpads | ui area ${key}: bad selector`, err); return () => {}; }
+    try { globalThis.document?.createElement("div").matches(area.selector); } catch (err) { console.warn(`moinens-soundpad | ui area ${key}: bad selector`, err); return () => {}; }
   }
   AREAS.set(key, area);
   compiled = compile([...AREAS.values()]);
@@ -149,7 +149,7 @@ export function cancelHeld() {
 function decide(found, event, target, control, keyboard) {
   const { area, root } = found;
   if (area.press) {
-    try { return area.press({ event, target, control, root, keyboard }) || null; } catch (err) { console.warn(`tabletop-audio-soundpads | ui area ${area.key}`, err); return null; }
+    try { return area.press({ event, target, control, root, keyboard }) || null; } catch (err) { console.warn(`moinens-soundpad | ui area ${area.key}`, err); return null; }
   }
   return control ? area.cue : null;
 }

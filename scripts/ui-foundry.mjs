@@ -19,7 +19,7 @@
 import { UI } from "./ui-sounds.mjs";
 
 const OWNER = "foundry";
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID, legacyActive } from "./ids.mjs";
 export const CUES = Object.freeze({
   click: { module: "gAudioBundle-1", files: ["src/Buttons And Switches/Light_Switch_019.ogg"], gain: 0.16, duration: 0.2, minGapMs: 50, voices: 2 }
 });
@@ -36,6 +36,7 @@ export function foundryPress({ control }) {
 }
 
 Hooks.once("ready", () => {
+  if (legacyActive()) return; // the old module registers its own Foundry click (ids.mjs)
   try {
     const L = (k) => game.i18n.localize(`TAS.UiFoundry.${k}`);
     const set = UI.register(OWNER, { click: { ...CUES.click, label: L("click") } },

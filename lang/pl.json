@@ -1,5 +1,5 @@
 {
-  "TAS.Title": "Tabletop Audio SoundPad",
+  "TAS.Title": "Moinen's SoundPad",
   "TAS.OpenPad": "Otwórz SoundPad",
   "TAS.StopAll": "Zatrzymaj wszystko",
   "TAS.NoPads": "Nie znaleziono danych SoundPadów. Uruchom tools/scrape_pads.mjs, aby wygenerować opisy padów.",
@@ -124,5 +124,7 @@
   "TAS.Info.CueVolumesTip": "Tylko twoja, w tej przeglądarce (te dźwięki słyszy tylko osoba, która działa). 100% = domyślna modułu.",
   "TAS.Info.CueReset": "Domyślna (100%)",
   "TAS.Info.Switch.channelIcons": "Na pasku Playlist kanał każdego dźwięku jako jego ikona.",
-  "TAS.Info.SwitchFailed": "SoundPads: nie udało się zmienić przełącznika. Szczegóły w konsoli."
+  "TAS.Info.SwitchFailed": "SoundPads: nie udało się zmienić przełącznika. Szczegóły w konsoli.",
+  "TAS.Legacy.BothActive": "Moinen's SoundPad: stary moduł Tabletop Audio SoundPads też jest włączony. Moinen's SoundPad pozostaje wyłączony, dopóki nie wyłączysz starego w Zarządzaniu modułami (ustawienia zostaną skopiowane przy pierwszym wczytaniu bez niego).",
+  "TAS.Legacy.Migrated": "Moinen's SoundPad: skopiowano {count} ustawień ze starego modułu Tabletop Audio SoundPads."
 }

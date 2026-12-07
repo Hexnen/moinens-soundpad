@@ -1,4 +1,13 @@
-# Tabletop Audio SoundPads (Foundry VTT)
+# Moinen's SoundPad (Foundry VTT)
+
+> **Renamed in 1.0.0.** This module was *Tabletop Audio SoundPads* (id `tabletop-audio-soundpads`,
+> repo `Hexnen/tabletop-audio-soundpads`). Install it from the new manifest
+> `https://github.com/Hexnen/moinens-soundpad/releases/latest/download/module.json`, then disable the old module.
+> On its first load without the old module it copies the old module's settings (world settings by the GM,
+> client settings in each browser) and keeps reading the sounds and the live-mix playlist the old module made.
+> Nothing of the old module is deleted. While both are enabled the new one stays passive and warns the GM.
+> Other modules find it by `moinens-soundpad` first and `tabletop-audio-soundpads` second; the hook names
+> (`tabletopAudioLocalReady`, `tabletopAudioUiReady`, `tabletopAudioIntegrationsChanged`) did not change.
 
 Native, in-Foundry recreation of the [Tabletop Audio](https://tabletopaudio.com)
 **SoundPads**: layered ambience, one-shot effects and music, mixed live and
@@ -29,7 +38,7 @@ broadcast to your players — without an embedded website iframe.
 ## Setup
 
 ```bash
-cd modules/tabletop-audio-soundpads/tools
+cd modules/moinens-soundpad/tools
 
 # 1. Pad layouts only (fast — already done; ~33 pads):
 node scrape_pads.mjs
@@ -40,9 +49,9 @@ node scrape_pads.mjs dungeon tavern combat --download
 node scrape_pads.mjs --download
 ```
 
-Then enable **Tabletop Audio SoundPads** in *Manage Modules*. Open the pad from
+Then enable **Moinen's SoundPad** in *Manage Modules*. Open the pad from
 the **Ambient Sounds** scene-control toolbar (the record icon), or via
-`game.modules.get("tabletop-audio-soundpads").api.open()`.
+`game.modules.get("moinens-soundpad").api.open()`.
 
 ## Usage
 

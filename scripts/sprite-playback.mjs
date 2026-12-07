@@ -4,7 +4,7 @@
  * The pad plays such a layer as ONE random hit per trigger (layer.sprites, a list of {offset, duration} segments; engine.mjs).
  * A sound dragged out of the pad (drag.mjs) carries the same list as a flag, and this file makes Foundry's own playback of
  * those documents play one hit too:
- *   flags["tabletop-audio-soundpads"] = { sprites: [{offset, duration}...], spritePath: <path>, spriteSeed: <int> }
+ *   flags["moinens-soundpad"] (read with the pre-1.0.0 scope "tabletop-audio-soundpads" as fallback, ids.mjs) = { sprites: [{offset, duration}...], spritePath: <path>, spriteSeed: <int> }
  * `spritePath` is the path the list belongs to: a sound whose path was changed afterwards (or one without the flag, e.g.
  * made by the earlier drag code) plays the whole file exactly as before.
  *
@@ -23,7 +23,7 @@
  * The first part is pure (tested with node); the Foundry glue only touches globals when called.
  */
 
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID, ownFlag, ownFlags } from "./ids.mjs";
 /** Silence after the longest hit before the next one when a multi-hit sound repeats. */
 export const BREATH_S = 0.25;
 /** A clock slot whose hit has less than this left is skipped (wait for the next one) instead of starting a blip. */
@@ -95,7 +95,7 @@ export function spriteFlags(layer, path) {
 
 /** The segments a PlaylistSound/AmbientSound document plays as hits, or null (whole file). */
 export function spritesOf(doc) {
-  const f = doc?.flags?.[MODULE_ID];
+  const f = doc?.flags ? ownFlags(doc) : null;
   if (!f || !doc.path || f.spritePath !== doc.path) return null;
   const sprites = validSprites(f.sprites);
   return sprites.length ? sprites : null;
@@ -259,7 +259,7 @@ export function installSpritePlayback() {
     const sound = original.apply(this, args);
     if (!sound) return sound;
     return spriteize(sound, playlistPlanner(sprites, () => {
-      const seed = Number(this.getFlag(MODULE_ID, "spriteSeed"));
+      const seed = Number(ownFlag(this, "spriteSeed"));
       return Number.isFinite(seed) ? seed : hashString(this.uuid);
     }));
   });
@@ -299,7 +299,7 @@ export function installSpritePlayback() {
     if (sprites) pendingDrops.set(src.path, { sprites, at: Date.now() });
   });
   Hooks.on("preCreateAmbientSound", (doc) => {
-    if (doc.flags?.[MODULE_ID]?.sprites) return;
+    if (ownFlag(doc, "sprites")) return;
     const p = pendingDrops.get(doc.path);
     if (!p) return;
     pendingDrops.delete(doc.path);

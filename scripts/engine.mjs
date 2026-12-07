@@ -16,7 +16,7 @@ import { migratePath } from "./paths.mjs";
 import { makeSound } from "./local-mix.mjs";
 import { pickSprite } from "./sprite-playback.mjs";
 
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID, ownFlag, ownFlags } from "./ids.mjs";
 export const FADE_MS = 600;
 /** Longest a loop toggle may hold the toggle queue (create + playSound round-trips). */
 const TOGGLE_TIMEOUT_MS = 10000;
@@ -87,7 +87,7 @@ export class SoundPadEngine {
 
   /** Cache the managed playlist if it already exists (created lazily on play). */
   initPlaylist() {
-    this.#pl = game.playlists?.find((p) => p.getFlag(MODULE_ID, "managed")) ?? null;
+    this.#pl = game.playlists?.find((p) => ownFlag(p, "managed")) ?? null;
     return this.#pl;
   }
 
@@ -130,7 +130,7 @@ export class SoundPadEngine {
   get playlist() {
     // Re-resolve when the cached playlist was deleted (e.g. by the GM in the sidebar).
     if (!this.#pl || !game.playlists?.has(this.#pl.id)) {
-      this.#pl = game.playlists?.find((p) => p.getFlag(MODULE_ID, "managed")) ?? null;
+      this.#pl = game.playlists?.find((p) => ownFlag(p, "managed")) ?? null;
     }
     return this.#pl;
   }
@@ -176,12 +176,12 @@ export class SoundPadEngine {
   }
 
   #find(key) {
-    return this.playlist?.sounds.find((s) => s.getFlag(MODULE_ID, "key") === key) ?? null;
+    return this.playlist?.sounds.find((s) => ownFlag(s, "key") === key) ?? null;
   }
 
   /** Managed PlaylistSounds that are currently playing. */
   #livePlaylistSounds() {
-    return (this.playlist?.sounds ?? []).filter((s) => s.playing && s.getFlag(MODULE_ID, "key"));
+    return (this.playlist?.sounds ?? []).filter((s) => s.playing && ownFlag(s, "key"));
   }
 
   // --- queries (used by the UI) --------------------------------------------
@@ -223,7 +223,7 @@ export class SoundPadEngine {
   getState() {
     const layers = [];
     for (const s of this.#livePlaylistSounds()) {
-      const f = s.flags?.[MODULE_ID] ?? {};
+      const f = ownFlags(s);
       layers.push({
         key: f.key,
         padId: f.padId,
@@ -249,7 +249,7 @@ export class SoundPadEngine {
       const snd = s.sound;
       const dur = snd?.duration || 0;
       const prog = dur ? ((snd.currentTime || 0) % dur) / dur : 0;
-      const f = s.flags?.[MODULE_ID] ?? {};
+      const f = ownFlags(s);
       out.push({ padId: f.padId, layerId: f.layerId, progress: prog });
     }
     for (const [, o] of this.#oneshots) {
@@ -326,7 +326,7 @@ export class SoundPadEngine {
     // Music tiles and soundscapes are each mutually exclusive within their kind.
     if (layer.type === "music" || layer.type === "soundscape") {
       for (const s of this.#livePlaylistSounds()) {
-        if (s.getFlag(MODULE_ID, "type") === layer.type) await this.#stopSound(s, fade);
+        if (ownFlag(s, "type") === layer.type) await this.#stopSound(s, fade);
       }
     }
 
@@ -368,7 +368,7 @@ export class SoundPadEngine {
 
   /** Stop one specific managed sound by its exact flag key (loops or one-shots). */
   async stopByKey(key) {
-    const snd = this.playlist?.sounds.find((s) => s.getFlag(MODULE_ID, "key") === key);
+    const snd = this.playlist?.sounds.find((s) => ownFlag(s, "key") === key);
     if (snd) await this.#stopSound(snd);
   }
 

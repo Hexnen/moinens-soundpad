@@ -10,7 +10,9 @@ import "./playlist-channel-icons.mjs"; // channel icons in the Playlists sidebar
 import "./ui-sounds.mjs"; // api.ui: interface sounds other modules (a game system's sheets) play for the user who acted
 import "./ui-foundry.mjs"; // the built-in "Foundry" integration of api.ui: a neutral click on every control no other area answers
 
-export const MODULE_ID = "tabletop-audio-soundpads";
+export { MODULE_ID } from "./ids.mjs";
+import { MODULE_ID, LEGACY_ID, ownFlag, legacyActive } from "./ids.mjs";
+import { registerMigrationSettings, migrateLegacySettings, migrateLegacyClientSettings } from "./migration.mjs";
 const PADS_PATH = `modules/${MODULE_ID}/packs/pads`;
 const SOUNDSCAPES_PATH = `modules/${MODULE_ID}/packs/soundscapes.json`;
 export const SOUNDSCAPE_PAD = "_soundscapes";
@@ -47,6 +49,11 @@ function scope() {
 }
 /** Hooks for the life of the page (never unhooked, as before). */
 const life = scope();
+
+// The old module (tabletop-audio-soundpads, ids.mjs) is active too: it keeps the mix, the socket and the click listener;
+// this one does nothing at all (no settings, hooks, socket, api), so nothing plays twice. The GM is told once per load.
+// game.modules exists before "init" (Game constructor), so the answer is known here and never changes in this page.
+let PASSIVE = false;
 
 /** The local playback service for other modules (api.local): pad layers by their LOCAL copy only (the CDN cannot be streamed). */
 const LOCAL = createLocalApi({ getPad: (padId) => TAS.getPad(padId), localSrc: (layer) => (layer?.local ? migratePath(layer.local) : null) });
@@ -261,10 +268,10 @@ function cleanupStopped(doc) {
 }
 
 function isOwnSound(doc) {
-  if (!doc?.parent?.getFlag?.(MODULE_ID, "managed")) return false;
+  if (!ownFlag(doc?.parent, "managed")) return false;
   // Only sounds this module created (they carry a key flag) — a track the GM
   // added to the live-mix playlist by hand must not be deleted when stopped.
-  return !!doc.getFlag(MODULE_ID, "key");
+  return !!ownFlag(doc, "key");
 }
 
 // Scheduled deletes by sound: a stop heard while the role moved here and the
@@ -308,7 +315,7 @@ function wireMixDuties() {
 // --- scene controls (the toolbar button) ------------------------------------
 
 life.on("getSceneControlButtons", (controls) => {
-  if (!game.user.isGM) return;
+  if (PASSIVE || !game.user.isGM) return;
   // v13+ controls is a record keyed by control name.
   const sounds = controls.sounds ?? controls.find?.((c) => c.name === "sounds");
   if (!sounds) return;
@@ -344,7 +351,7 @@ function installGmOnlyGate() {
   if (!proto?.sync) return;
   const sync = proto.sync;
   proto.sync = function (...args) {
-    if (game.user && !game.user.isGM && this.parent?.getFlag?.(MODULE_ID, "managed")
+    if (game.user && !game.user.isGM && ownFlag(this.parent, "managed")
       && !getSetting("broadcast")) {
       if (this.sound?.playing) this.sound.stop({ fade: this.fadeDuration, volume: 0 });
       return;
@@ -374,7 +381,13 @@ function installLockedCreateGuard() {
 }
 
 life.once("init", () => {
+  PASSIVE = legacyActive();
+  if (PASSIVE) {
+    console.warn(`${MODULE_ID} | the old module ${LEGACY_ID} is active too: ${MODULE_ID} stays passive (disable the old one)`);
+    return;
+  }
   registerSettings();
+  registerMigrationSettings();
   installGmOnlyGate();
   installLockedCreateGuard();
   installPathGuards();
@@ -387,7 +400,25 @@ life.once("init", () => {
   wireMixDuties();
 });
 
+// Client settings of the old id (this browser's localStorage): after every "init" registered its settings, before
+// anything reads them.
+life.once("setup", () => {
+  if (PASSIVE) return;
+  try { migrateLegacyClientSettings(); } catch (err) { console.error(`${MODULE_ID} | client settings migration failed`, err); }
+});
+
 life.once("ready", async () => {
+  if (PASSIVE) {
+    if (game.user.isGM) ui.notifications.warn("TAS.Legacy.BothActive", { localize: true, permanent: true });
+    return;
+  }
+  // Once per world (GM) and per browser: settings of the old id copied to this one (migration.mjs). Before anything below
+  // reads a world setting, so the path migration sees the copied pathsVersion.
+  try {
+    await migrateLegacySettings();
+  } catch (err) {
+    console.error(`${MODULE_ID} | settings migration from ${LEGACY_ID} failed`, err);
+  }
   // The hello asking the GM(s) for the running repeaters goes out by itself (S4).
   announceTab();
   try {
@@ -442,7 +473,7 @@ life.once("ready", async () => {
 
   // Keep the open window in step with native playlist sync on every client.
   const rerender = (doc) => {
-    if (!doc?.parent?.getFlag?.(MODULE_ID, "managed")) return;
+    if (!ownFlag(doc?.parent, "managed")) return;
     rerenderApps();
   };
   // create/delete hooks receive (doc, options, userId) — no change diff.
@@ -469,13 +500,13 @@ life.once("ready", async () => {
   // PlaylistSound#sync stops with no fade when pausedTime is set (a hard cut). Mark
   // such a stop as a stop (pausedTime:null), as Playlist#stopSound does, so it fades.
   life.on("preUpdatePlaylist", (playlist, changes) => {
-    if (!playlist?.getFlag?.(MODULE_ID, "managed") || !Array.isArray(changes?.sounds)) return;
+    if (!ownFlag(playlist, "managed") || !Array.isArray(changes?.sounds)) return;
     for (const c of changes.sounds) {
       if (c?.playing === false && !("pausedTime" in c)) c.pausedTime = null;
     }
   });
   life.on("updatePlaylist", (playlist, changes) => {
-    if (!playlist?.getFlag?.(MODULE_ID, "managed") || !Array.isArray(changes?.sounds)) return;
+    if (!ownFlag(playlist, "managed") || !Array.isArray(changes?.sounds)) return;
     for (const c of changes.sounds) {
       if (c?.playing === false) cleanupStopped(playlist.sounds.get(c._id));
     }

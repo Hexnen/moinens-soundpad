@@ -804,7 +804,7 @@ export function loadSourceIndex(source, listener) {
           const pad = await loadPackPad(g.padId);
           fresh.push(pad);
         } catch (err) {
-          console.warn(`tabletop-audio-soundpads | search skipped ${g.padId}`, err);
+          console.warn(`moinens-soundpad | search skipped ${g.padId}`, err);
         }
         st.loaded++;
         if (fresh.length >= 12) flush();
@@ -813,7 +813,7 @@ export function loadSourceIndex(source, listener) {
       flush();
       count(source.id, { sounds: st.sounds.length });
     })().catch((err) => {
-      console.error(`tabletop-audio-soundpads | could not index sound pack ${source.id}`, err);
+      console.error(`moinens-soundpad | could not index sound pack ${source.id}`, err);
       st.done = true;
       notify();
       indexCache.delete(source.id); // the next search tries again

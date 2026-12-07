@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 
 const hooks = [];
 const settings = new Map();
-const modules = new Map([["tabletop-audio-soundpads", { id: "tabletop-audio-soundpads", active: true }], ["sounds", { id: "sounds", active: false }]]);
+const modules = new Map([["moinens-soundpad", { id: "moinens-soundpad", active: true }], ["sounds", { id: "sounds", active: false }]]);
 globalThis.fetch = async (url) => ({ ok: !String(url).includes("not-installed") });
 const listeners = new Map();
 const fire = (name, ...a) => { for (const fn of listeners.get(name) ?? []) fn(...a); };
@@ -99,10 +99,10 @@ test("register: a missing pack leaves its cue silent; the owner is a partner wit
   assert.equal(set.play("tab"), false);
   assert.equal(U.UI.play("some-system-module.tab"), false);
   // switched off by the GM
-  settings.set("tabletop-audio-soundpads.integrations", { "ui:some-system-module": false });
+  settings.set("moinens-soundpad.integrations", { "ui:some-system-module": false });
   fire("tabletopAudioIntegrationsChanged", ["ui:some-system-module"]);      // module.mjs's onChange, on every client: the cache is dropped
   assert.equal(set.on(), false);
-  settings.delete("tabletop-audio-soundpads.integrations");
+  settings.delete("moinens-soundpad.integrations");
   fire("tabletopAudioIntegrationsChanged", ["ui:some-system-module"]);
   assert.equal(set.on(), true);
 });
@@ -129,7 +129,7 @@ test("per-cue volume: a multiplier of the default, 1 is not stored, clamped 0..2
 
 test("uiCueRows: one slider row per cue of the owner, its label, the user's percent; partnerRows carries them", () => {
   U.UI.register("vol-owner", { tab: { module: "sounds", files: ["t.ogg"], label: "Tab" }, drop: { module: "sounds", files: ["d.ogg"] } }, { name: "Vol owner" });
-  settings.set("tabletop-audio-soundpads.uiVolumes", { "vol-owner.drop": 0.55 });
+  settings.set("moinens-soundpad.uiVolumes", { "vol-owner.drop": 0.55 });
   const rows = U.uiCueRows("vol-owner");
   assert.deepEqual(rows.map((r) => [r.name, r.label, r.pct, r.isDefault]), [["vol-owner.tab", "Tab", 100, true], ["vol-owner.drop", "drop", 55, false]]);
   assert.equal(U.UI.volume("vol-owner.drop"), 0.55);
@@ -137,7 +137,7 @@ test("uiCueRows: one slider row per cue of the owner, its label, the user's perc
     .find((r) => r.id === "vol-owner");
   assert.equal(prow.cues.length, 2);
   assert.equal(partnerRows({ state: () => "active", on: () => true })[0].cues, null, "a written partner has no cue rows");
-  settings.delete("tabletop-audio-soundpads.uiVolumes");
+  settings.delete("moinens-soundpad.uiVolumes");
 });
 
 test("the gear template has the sliders, their keys exist in en and pl", () => {

@@ -78,22 +78,22 @@ class InfoWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 export class HelpWindow extends InfoWindow {
   static DEFAULT_OPTIONS = {
     id: "tas-help",
-    classes: ["tabletop-audio-soundpads", "tas-info"],
+    classes: ["moinens-soundpad", "tas-info"],
     window: { title: "TAS.Info.HelpTitle", icon: "fa-solid fa-circle-question", resizable: true },
     position: { width: 600, height: 640 }
   };
-  static PARTS = { main: { template: "modules/tabletop-audio-soundpads/templates/help.hbs", scrollable: [""] } };
+  static PARTS = { main: { template: "modules/moinens-soundpad/templates/help.hbs", scrollable: [""] } };
 }
 
 export class GearWindow extends InfoWindow {
   static DEFAULT_OPTIONS = {
     id: "tas-gear",
-    classes: ["tabletop-audio-soundpads", "tas-info"],
+    classes: ["moinens-soundpad", "tas-info"],
     window: { title: "TAS.Info.GearTitle", icon: "fa-solid fa-gear", resizable: true },
     position: { width: 600, height: 640 },
     actions: { count: GearWindow.#onCount, cueReset: GearWindow.#onCueReset }
   };
-  static PARTS = { main: { template: "modules/tabletop-audio-soundpads/templates/gear.hbs", scrollable: [""] } };
+  static PARTS = { main: { template: "modules/moinens-soundpad/templates/gear.hbs", scrollable: [""] } };
 
   /** Packs being counted (their whole index loads in the background). */
   #counting = new Set();

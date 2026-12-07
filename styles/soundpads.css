@@ -1,4 +1,4 @@
-.tabletop-audio-soundpads.tas-app .window-content {
+.moinens-soundpad.tas-app .window-content {
   padding: 0;
   background: #1b1b22;
   color: #e9e6df;
@@ -707,7 +707,7 @@
 .tas-app .tas-credit a { color: #c8a24a; margin-left: 4px; }
 
 /* --- Help (?) and gear windows (info-windows.mjs): the SoundPad's palette --------------------------- */
-.tabletop-audio-soundpads.tas-info .window-content {
+.moinens-soundpad.tas-info .window-content {
   padding: 0;
   background: #1b1b22;
   color: #e9e6df;

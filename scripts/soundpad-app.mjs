@@ -71,7 +71,7 @@ export class SoundPadApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     id: "tas-soundpad",
-    classes: ["tabletop-audio-soundpads", "tas-app"],
+    classes: ["moinens-soundpad", "tas-app"],
     tag: "div",
     window: {
       title: "TAS.Title",
@@ -129,7 +129,7 @@ export class SoundPadApp extends HandlebarsApplicationMixin(ApplicationV2) {
   // NB: literal path, not `${MODULE_ID}` — this static initializer runs while
   // module.mjs is still mid-import, so MODULE_ID would be in its TDZ here.
   static PARTS = {
-    main: { template: "modules/tabletop-audio-soundpads/templates/soundpad.hbs" }
+    main: { template: "modules/moinens-soundpad/templates/soundpad.hbs" }
   };
 
   /** Singleton open/focus helper. */

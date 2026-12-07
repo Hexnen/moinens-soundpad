@@ -17,7 +17,7 @@
  * only touches globals when called.
  */
 
-export const OLD_PREFIX = "modules/tabletop-audio-soundpads/audio-cache/";
+export const OLD_PREFIX = "modules/tabletop-audio-soundpads/audio-cache/";  // the OLD module id on purpose: paths stored before the move
 export const NEW_PREFIX = "tabletop-audio/";
 /** Bump when the migration has to run again in every world. */
 export const PATHS_VERSION = 1;
@@ -131,13 +131,13 @@ export async function migrateWorldPaths() {
         }
         await migrateChildren(doc, stats);
       } catch (err) {
-        console.warn(`tabletop-audio-soundpads | path migration: error while updating ${doc.uuid}`, err);
+        console.warn(`moinens-soundpad | path migration: error while updating ${doc.uuid}`, err);
       }
     }
   }
   const left = findOldPaths();
   stats.failed = left.length;
-  for (const doc of left) console.error(`tabletop-audio-soundpads | path migration: ${doc.uuid} still holds an old path`);
+  for (const doc of left) console.error(`moinens-soundpad | path migration: ${doc.uuid} still holds an old path`);
   return stats;
 }
 

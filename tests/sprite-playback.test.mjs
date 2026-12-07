@@ -10,7 +10,7 @@ const {
 } = await import("../scripts/sprite-playback.mjs");
 const { playlistSoundData } = await import("../scripts/drag.mjs");
 
-const MID = "tabletop-audio-soundpads";
+const MID = "moinens-soundpad";
 // "Shout x4" of the combat pad.
 const SHOUT = [
   { offset: 0, duration: 1.862 }, { offset: 1.902, duration: 1.954 },

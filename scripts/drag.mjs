@@ -34,7 +34,7 @@ import { FADE_MS, channelOf } from "./engine.mjs";
 import { installSpritePlayback, spriteFlags } from "./sprite-playback.mjs";
 
 export const GROUP_TYPE = "tas-group";
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID } from "./ids.mjs";
 
 /** The local file of a layer (old audio-cache paths mapped), or null. */
 export function localPathOf(layer) {

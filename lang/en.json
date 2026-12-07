@@ -1,5 +1,5 @@
 {
-  "TAS.Title": "Tabletop Audio SoundPad",
+  "TAS.Title": "Moinen's SoundPad",
   "TAS.OpenPad": "Open SoundPad",
   "TAS.StopAll": "Stop all",
   "TAS.NoPads": "No SoundPad data found. Run tools/scrape_pads.mjs to generate the pad descriptors.",
@@ -124,5 +124,7 @@
   "TAS.Info.CueVolumesTip": "Yours only, in this browser (only the person who acts hears these sounds). 100% = the module's default.",
   "TAS.Info.CueReset": "Back to the default (100%)",
   "TAS.Info.Switch.channelIcons": "In the Playlists sidebar, each sound's channel as its icon.",
-  "TAS.Info.SwitchFailed": "SoundPads: could not change that switch. See the console."
+  "TAS.Info.SwitchFailed": "SoundPads: could not change that switch. See the console.",
+  "TAS.Legacy.BothActive": "Moinen's SoundPad: the old module Tabletop Audio SoundPads is active too. Moinen's SoundPad stays off until you disable the old one in Manage Modules (your settings are copied over on the first load without it).",
+  "TAS.Legacy.Migrated": "Moinen's SoundPad: copied {count} setting(s) from the old Tabletop Audio SoundPads module."
 }

@@ -7,7 +7,7 @@
 // off re-renders the directory so Foundry's own icon comes back untouched.
 // Pure DOM decoration after each render: no Foundry template or method is replaced.
 
-const MODULE_ID = "tabletop-audio-soundpads";
+import { MODULE_ID, legacyActive } from "./ids.mjs";
 const SETTING = "channelIcons";
 
 /** Font Awesome glyph per channel (music keeps Foundry's note). */
@@ -103,20 +103,20 @@ function decorateAll() {
   for (const app of directories()) decorateSoundRows(app.element, resolveRow);
 }
 
-// Wired only inside Foundry (the node tests import the pure helpers above).
-if (globalThis.Hooks) {
-  Hooks.once("init", () => {
-    game.settings.register(MODULE_ID, SETTING, {
-      name: "TAS.Settings.ChannelIcons.Name",
-      hint: "TAS.Settings.ChannelIcons.Hint",
-      scope: "client",
-      config: true,
-      type: new foundry.data.fields.BooleanField({ initial: true }),
-      onChange: (value) => {
-        if (value) return decorateAll();
-        for (const app of directories()) restoreSoundRows(app.element);
-      }
-    });
+// Wired only inside Foundry (the node tests import the pure helpers above). Not at all while the old module is active
+// (ids.mjs legacyActive: it decorates the rows itself).
+if (globalThis.Hooks) Hooks.once("init", () => {
+  if (legacyActive()) return;
+  game.settings.register(MODULE_ID, SETTING, {
+    name: "TAS.Settings.ChannelIcons.Name",
+    hint: "TAS.Settings.ChannelIcons.Hint",
+    scope: "client",
+    config: true,
+    type: new foundry.data.fields.BooleanField({ initial: true }),
+    onChange: (value) => {
+      if (value) return decorateAll();
+      for (const app of directories()) restoreSoundRows(app.element);
+    }
   });
 
   // Every (partial) render of the sidebar tab or a popout: the "directory" part and the
@@ -129,4 +129,4 @@ if (globalThis.Hooks) {
   // right even if a render is skipped (closed/minimised sidebar, a later partial render).
   Hooks.on("updatePlaylist", (doc, changed) => { if ("channel" in changed) decorateAll(); });
   Hooks.on("updatePlaylistSound", (doc, changed) => { if ("channel" in changed) decorateAll(); });
-}
+});
