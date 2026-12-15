@@ -6,6 +6,7 @@ import { isPackPad, loadPackPad } from "./packs.mjs";
 import { createLocalApi, closeAllMixes, setFiltersGate } from "./local-mix.mjs";
 import { integrationOn, registerIntegrationSetting } from "./integrations.mjs";
 import { installSoundDrops } from "./drag.mjs";
+import { onGmPresence } from "./gm-presence.mjs";
 import "./playlist-channel-icons.mjs"; // channel icons in the Playlists sidebar (own setting + hooks)
 import "./ui-sounds.mjs"; // api.ui: interface sounds other modules (a game system's sheets) play for the user who acted
 import "./ui-foundry.mjs"; // the built-in "Foundry" integration of api.ui: a neutral click on every control no other area answers
@@ -518,11 +519,12 @@ life.once("ready", async () => {
   // (or reloads) the GM-side repeaters are gone and nothing would ever send a
   // clearRepeat, so players stop their mirrored transient sounds too.
   // Only the sounds that GM started: another GM's mix keeps playing. A co-GM
-  // mirrors that GM's sounds too, so it drops them the same way.
-  life.on("userConnected", (user, connected) => {
-    if (connected || !user?.isGM || user.isSelf) return;
-    TAS.engine?.stopManual(user.id);
-  });
+  // mirrors that GM's sounds too, so it drops them the same way. A GM that comes
+  // back (a brief socket drop: its repeaters kept running) is asked for them again.
+  life.on("userConnected", (user, connected) => onGmPresence(user, connected, {
+    stopManual: (id) => TAS.engine?.stopManual(id),
+    requestState: () => S?.bus.requestState()
+  }));
 
   console.log(`${MODULE_ID} | ready — ${TAS.index.length} pads`);
 });
