@@ -251,14 +251,21 @@ export function withVolume(stored, name, v) {
   if (!Number.isFinite(x) || Math.abs(x - 1) < 1e-6) delete next[name]; else next[name] = +x.toFixed(3);
   return next;
 }
-/* read once, then kept by the setting's onChange: a play never parses the stored object (hot path: every click) */
+/* read once, then kept by the setting's onChange: a play never parses the stored object (hot path: every click). The onChange runs
+   only in the tab that wrote (sync-primitives P11): a sibling tab of this browser learns of the change by the "storage" event, and
+   a save always starts from the stored object, never from this tab's cache (bughunt 6, SP-3: a stale cache wrote over a sibling's
+   change). */
 let volumesCache = null;
-const storedVolumes = () => {
-  if (volumesCache) return volumesCache;
-  try { return (volumesCache = game.settings.get(MODULE_ID, VOLUME_SETTING) ?? {}); } catch { return {}; }
-};
+const readVolumes = () => { try { return game.settings.get(MODULE_ID, VOLUME_SETTING) ?? {}; } catch { return null; } };   // null: not registered yet
+const storedVolumes = () => volumesCache ?? (volumesCache = readVolumes()) ?? {};
+globalThis.window?.addEventListener?.("storage", (event) => {
+  if (event?.key == null || event.key === `${MODULE_ID}.${VOLUME_SETTING}`) volumesCache = null;
+});
 export const cueVolume = (name) => volumeOf(storedVolumes(), name);
-export function setCueVolume(name, v) { return game.settings.set(MODULE_ID, VOLUME_SETTING, withVolume(storedVolumes(), name, v)); }
+export function setCueVolume(name, v) {
+  volumesCache = null;
+  return game.settings.set(MODULE_ID, VOLUME_SETTING, withVolume(readVolumes() ?? {}, name, v));
+}
 /** The gear's slider rows of one registering module: [{ name, label, pct, isDefault }], in registration order. */
 export function uiCueRows(owner) {
   return [...CUES.values()].filter((c) => c.name.startsWith(`${owner}.`) && !c.dead).map((c) => {
