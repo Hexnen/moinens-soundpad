@@ -1,109 +1,89 @@
-# Moinen's SoundPad (Foundry VTT)
+# Moinen's SoundPad
 
-> **Renamed in 1.0.0.** This module was *Tabletop Audio SoundPads* (id `tabletop-audio-soundpads`,
-> repo `Hexnen/tabletop-audio-soundpads`). Install it from the new manifest
-> `https://github.com/Hexnen/moinens-soundpad/releases/latest/download/module.json`, then disable the old module.
-> On its first load without the old module it copies the old module's settings (world settings by the GM,
-> client settings in each browser) and keeps reading the sounds and the live-mix playlist the old module made.
-> Nothing of the old module is deleted. While both are enabled the new one stays passive and warns the GM.
-> Other modules find it by `moinens-soundpad` first and `tabletop-audio-soundpads` second; the hook names
-> (`tabletopAudioLocalReady`, `tabletopAudioUiReady`, `tabletopAudioIntegrationsChanged`) did not change.
+[![Foundry VTT v13-v14](https://img.shields.io/badge/Foundry_VTT-v13--v14-f06a2f)](https://foundryvtt.com)
+[![Latest release](https://img.shields.io/github/v/release/Hexnen/moinens-soundpad?label=release)](https://github.com/Hexnen/moinens-soundpad/releases/latest)
 
-Native, in-Foundry recreation of the [Tabletop Audio](https://tabletopaudio.com)
-**SoundPads**: layered ambience, one-shot effects and music, mixed live and
-broadcast to your players — without an embedded website iframe.
+A native Foundry window for the [Tabletop Audio](https://tabletopaudio.com) SoundPads: layered ambience, one-shot
+effects and music, mixed live by the GM and played on every player's client. It also turns the sound packs you have
+installed into the same kind of boards, so one window holds all your table audio.
 
-> **Personal use only.** This module replays *your* access to Tabletop Audio
-> content. TTA is funded on Patreon — please support them. Audio is **not**
-> redistributed with this module; you download it yourself from TTA.
+![The Tavern pad with four layers playing and the Now playing panel open](docs/images/soundpad.webp)
+<sub>A pad board: each tile has loop, repeat and its own volume. The Now playing panel lists everything that is on.</sub>
 
-## How it works
+## Features
 
-1. **Pad data is pre-cached.** `tools/scrape_pads.mjs` reads each SoundPad's
-   layout (tiles, labels, icons, categories, default volumes, loop/one-shot
-   type, audio-sprite segments) and the audio URLs, and writes one JSON
-   descriptor per pad into `packs/pads/`. This runs **offline, once** — during a
-   session Foundry only reads these local JSON files, so the Foundry server is
-   never bothered.
-2. **Audio plays locally.** TTA's CDN blocks hotlinking (it requires a
-   `tabletopaudio.com` Referer) *and* only allows cross-origin loads from its own
-   origin. A browser inside Foundry can satisfy neither, so **direct streaming
-   does not work**. Instead the scraper downloads the audio for you (it can set
-   the right Referer), and Foundry serves it same-origin from
-   `Data/tabletop-audio/`. That folder sits outside the module, so updating or
-   reinstalling the module never deletes it. This also means it works fully offline.
-   (Older versions kept it in the module's `audio-cache/`; the module rewrites
-   those old paths in each world once, when a GM loads it.)
+| | |
+|---|---|
+| **33 SoundPads** | Tabletop Audio's pads as tile boards, with their categories, icons and default volumes |
+| **514 Soundscapes** | The 10-minute ambiences, filterable by genre; one plays at a time |
+| **Pack tabs** | PSFX, Game Audio Bundle, Michael Ghelfi, Ivan Duch and 10 more packs, read from the installed modules |
+| **Per-tile control** | Loop on or off, repeat a one-shot every N seconds, a volume slider per layer |
+| **Search** | Finds groups and single sounds by name across the All, SoundPads and pack tabs |
+| **Broadcast** | The GM's mix plays for every player; latecomers are synced to the current mix |
+| **Drag and drop** | A tile onto a playlist adds the sound; onto the map it becomes an ambient sound |
+| **Integrations** | Sound Filters, interface click sounds and channel icons in the Playlists sidebar |
 
-## Setup
+## Pads, soundscapes and packs
 
-```bash
-cd modules/moinens-soundpad/tools
+Open the window from the **Ambient Sounds** scene controls (the record icon). Click a tile to play it, click again to
+stop a loop. The square button stops everything; the headphones open **Now playing**.
 
-# 1. Pad layouts only (fast — already done; ~33 pads):
-node scrape_pads.mjs
+![Search results for "thunder" across all pads](docs/images/search.webp)
+<sub>Search finds single sounds in every pad and pack; each result plays right from the list.</sub>
 
-# 2. Download the audio for the pads you actually use (recommended):
-node scrape_pads.mjs dungeon tavern combat --download
-#    or everything (large — hundreds of MB):
-node scrape_pads.mjs --download
+- **All** shows the groups of every tab together.
+- **Soundscapes** are long looping ambiences; the filter picks genres.
+- A pack tab appears only while that sound module is enabled in the world. Sounds are played from the installed module;
+  nothing is copied.
+- Sound effects and ambience use Foundry's **Environment** volume, music the **Music** volume, so each player's own
+  sliders apply.
+
+## Integrations
+
+The gear in the window's title bar opens **SoundPad integrations**: how many pads and sounds are downloaded, which pack
+tabs are on, and the links to other modules.
+
+![The Integrations part of the gear window](docs/images/integrations.webp)
+<sub>Moinen's Maps can use the local mix for weather sounds; Moinen's Sound Filters can filter one-shots and repeats too.</sub>
+
+## Installation
+
+In Foundry: **Add-on Modules → Install Module**, paste this manifest URL and click **Install**:
+
+```
+https://github.com/Hexnen/moinens-soundpad/releases/latest/download/module.json
 ```
 
-Then enable **Moinen's SoundPad** in *Manage Modules*. Open the pad from
-the **Ambient Sounds** scene-control toolbar (the record icon), or via
-`game.modules.get("moinens-soundpad").api.open()`.
+Then enable **Moinen's SoundPad** in your world.
 
-## Usage
+**Requirements**
 
-The window opens on a **picker** with two tabs:
+- Foundry VTT **v13** or **v14**.
+- The Tabletop Audio sound files on your Foundry server (see below). The module ships no audio.
+- Optional: any of the supported sound pack modules, and [Moinen's Sound Filters](https://github.com/Hexnen/moinens-sound-filters).
 
-- **SoundPads** — a cover-art gallery of the 33 pads; click a pad to open its board.
-- **Soundscapes** — the ~500 original 10-minute looping ambiences, filterable by
-  44 genre tags. Click a track to play it (mutually exclusive — one ambience at a
-  time). Soundscape audio is large (~14 MB each); download what you want with
-  `node scrape_soundscapes.mjs --audio <genre|number|all>`.
+## Getting started
 
-- **Sound-pack tabs** — one extra tab per sound module that is *active* in the
-  world: **PSFX**, **Game Audio Bundle** (1-4 in one tab), **Tabletop RPG Music**
-  and **Ivan Duch** (Ivan Duch's Music Packs), plus **SoundFx Library**, **GGG**
-  (Sequencer Sound DB Collection, a section per author), **Sounds by Zoty**,
-  **Michael Ghelfi** (music on the Music bus, ambiences as looping beds),
-  **Minstrel** (Music I), **Adventure Music**, **Music d20**, **Dragonbane** and
-  **Hammer Home** (D&D Audio Bundle). Their playlists (or the folders of the
-  folder packs) become boards of tiles that work like a pad; sounds are read
-  and played straight from the installed module, nothing is copied. Each tab
-  shows the pack's credit (Ivan Duch's and Minstrel's CC BY music require
-  attribution). A module that is not installed or not enabled gets no tab;
-  the one exception is **WFRP4e Sounds**, shown while merely installed: it needs
-  the WFRP4e system to be enabled, but its files play in any world. New packs
-  are one descriptor in `scripts/packs.mjs`.
+1. Tabletop Audio's server blocks playing its files from inside Foundry, so the files must be local. Run the
+   downloader once in the module's `tools` folder: `node scrape_pads.mjs --download` (Node.js required; add pad names
+   to fetch only those). It saves the audio in `Data/tabletop-audio/`, outside the module, so updates never delete it.
+   Soundscapes have their own downloader, see [the reference](docs/REFERENCE.md#usage).
+2. Open the SoundPad from the **Ambient Sounds** scene controls.
+3. Pick a pad, click a few tiles and set their volumes.
+4. Leave **Broadcast to players** on (Configure Settings) so the players hear your mix.
 
-On a pad board (▦ returns to the picker):
+## For module developers
 
-- **Category tabs** filter tiles (Backgrounds / Tones / Creatures / Events / Music).
-- **Click a tile** to play it. The little **loop button** (top-left) decides how:
-  loop on → it loops continuously until you click again (or unpress loop);
-  loop off → it fires once. Defaults match Tabletop Audio (backgrounds loop,
-  events one-shot). Sprite-backed effects (e.g. "Attack x4") pick a random
-  variation each time.
-- **Repeat dropdown** (one-shots, when loop is off) auto-replays the sound at a
-  chosen interval with random jitter — Tabletop Audio's "Every N sec." feature.
-- **Per-tile slider** sets that layer's volume (live while playing), pulled from
-  Tabletop Audio's own defaults.
-- **Broadcast** toggle (GM): mirror the mix to every player's client, or keep it
-  GM-only. Players who join mid-session ask the GM to resync the current mix.
+Other modules reach the player through `game.modules.get("moinens-soundpad").api`: `open()` opens the window, and
+`local` is a small mixing service other modules can play sounds through. The hook `tabletopAudioLocalReady` fires when it
+is ready. Details, the downloader options and the old module name: [docs/REFERENCE.md](docs/REFERENCE.md).
 
-Ambience/one-shots route through Foundry's *Environment* audio bus and music
-through the *Music* bus, so each user's Foundry volume sliders apply.
+Interface languages: English and Polish.
 
-## Settings
+## Credits
 
-- **Audio source** — *Local copy* (recommended) or *CDN* (usually blocked, see above).
-- **Broadcast to players** — default on.
+Pads and soundscapes are by [Tabletop Audio](https://tabletopaudio.com). This module replays your own access to their
+work for personal use and does not redistribute it; Tabletop Audio is funded by its listeners on Patreon, so please
+support them. Each pack tab shows the credit of its pack.
 
-## Limitations
-
-- Local cache stores `.ogg` only. Foundry's Electron client and Chrome/Firefox
-  decode OGG fine; Safari players would need `.mp3` (not yet downloaded).
-- Re-running the scraper refreshes layouts but does not delete already-downloaded
-  audio.
+Made by Hexnen. Bugs and ideas: [issues](https://github.com/Hexnen/moinens-soundpad/issues).
