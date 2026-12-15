@@ -12,6 +12,7 @@ class FakeSound {
   async play(opts) { this.playing = true; this.plays.push({ opts, racked: this.effects.some((e) => e.rack) }); }
   fade() {}
   stop() { if ( !this.playing ) return; this.playing = false; this.#emit("stop"); }
+  dispatchEvent(e) { this.#emit(e.type); return true; }
   #emit(k) { const fs = this.l[k] ?? []; this.l[k] = []; fs.forEach((f) => f()); }
   schedule() {}
   addEventListener(k, f) { (this.l[k] ??= []).push(f); }
@@ -35,7 +36,7 @@ globalThis.game = {
 const realNow = performance.now.bind(performance);
 let skew = 0;
 performance.now = () => realNow() + skew;
-const { createLocalApi } = await import("../scripts/local-mix.mjs");
+const { createLocalApi, makeSound, attachFilters, releaseFilters } = await import("../scripts/local-mix.mjs");
 const api = createLocalApi({ getPad: async () => null, localSrc: () => null });
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
@@ -61,4 +62,14 @@ test("loaded but never played: no rack left behind", async () => {
   assert.equal(await m.shot("gone.ogg", { delay: -20000 }), false);
   assert.equal(LOOSE.size, 0, "a shot dropped after loading attaches nothing");
   m.close(0);
+});
+
+test("a ui cue's ready Sound: racked ahead, released when dropped unplayed", async () => {
+  LOOSE.clear();
+  const s = await makeSound("cue.ogg", "IFACE");
+  attachFilters(s); attachFilters(s);
+  assert.equal(LOOSE.size, 1, "one rack, attached ahead");
+  releaseFilters(s);
+  assert.equal(LOOSE.size, 0, "released");
+  assert.equal(s.effects.length, 0);
 });

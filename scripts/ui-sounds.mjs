@@ -50,7 +50,7 @@
  * the same task as the caller's event handler. The used Sound is replaced in the background.
  * Nothing plays before the audio unlock (game.audio.locked): such a play is dropped (returns false).
  */
-import { makeSound, playSound, contextOf } from "./local-mix.mjs";
+import { makeSound, playSound, attachFilters, releaseFilters, contextOf } from "./local-mix.mjs";
 import { addPartner, integrationOn, uiKey } from "./integrations.mjs";
 import { moduleOnServer } from "./packs.mjs";
 import { addArea, removeAreas, cancelHeld, pressStats } from "./ui-press.mjs";
@@ -151,6 +151,7 @@ class Variant {
         if (s.failed) { this.failed = true; return; }
         if (!this.measured) this.#measure(s);
         if (this.cue.dead) return;
+        attachFilters(s);      // now, not at the press: the press only starts it
         this.ready = s;
       } catch (err) { this.failed = true; console.warn(`${MODULE_ID} | ui sound ${this.src}`, err); }
       finally { this.preparing = null; }
@@ -172,12 +173,12 @@ class Variant {
     const d = this.cue.def;
     let s = this.ready;
     this.ready = null;
-    const start = (sound) => {
+    const start = (sound, racked) => {
       const left = Math.max(0.05, (sound.duration || 0) - this.offset);
       const dur = d.duration ? Math.min(d.duration, left) : null;
       const opts = { loop: false, volume: this.gain * volume, offset: this.offset };
       if (dur) opts.duration = dur;
-      playSound(sound, opts).catch(() => {});
+      (racked ? sound.play(opts) : playSound(sound, opts)).catch(() => {});
       if (dur && d.fadeOut > 0 && dur * 1000 > d.fadeOut) sound.schedule?.(() => { try { sound.fade(0, { duration: d.fadeOut }); } catch {} }, this.offset + dur - d.fadeOut / 1000);
       this.cue.track(sound);
       const ctx = contextOf(CHANNEL);
@@ -186,10 +187,11 @@ class Variant {
       if (PLAYS.length > PLAYS_KEPT) PLAYS.shift();
     };
     if (s && !s.failed && s.loaded && !s.playing) {
-      start(s);
+      start(s, true);
       this.prepare();      // the next one, in the background (the buffer is cached: no fetch, no decode)
       return true;
     }
+    releaseFilters(s);      // a ready Sound that cannot start now is dropped unplayed
     makeSound(this.src, contextOf(CHANNEL)).then((fresh) => { if (!fresh.failed && !this.cue.dead) start(fresh); }).catch(() => {});
     this.prepare();
     return false;
@@ -226,7 +228,7 @@ class Cue {
     this.dead = true;
     for (const s of this.live) { try { s.stop({ fade: 40 }); } catch {} }
     this.live = [];
-    for (const v of this.variants) v.ready = null;
+    for (const v of this.variants) { releaseFilters(v.ready); v.ready = null; }
   }
   stats() {
     return { name: this.name, module: this.def.module, variants: this.variants.map((v) => ({ src: v.src, offset: +v.offset.toFixed(4), gain: +v.gain.toFixed(3),

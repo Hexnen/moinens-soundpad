@@ -50,12 +50,26 @@ export async function makeSound(src, context) {
  * (bughunt 6, SP-1). attachGlobal is idempotent while a rack is attached. Returns what Sound#play returns.
  */
 export function playSound(sound, options) {
+  attachFilters(sound);
+  return sound.play(options);
+}
+
+/**
+ * The rack alone, for a Sound that WILL play next and must start with no extra work then (a ui cue's ready Sound, ui-sounds.mjs):
+ * attached ahead, then played with plain Sound#play. A caller that drops such a Sound unplayed calls releaseFilters.
+ */
+export function attachFilters(sound) {
   try {
     if (!sound.failed && filtersAllowed() && game.modules.get(FILTERS_ID)?.active) game.modules.get(FILTERS_ID).api?.attachGlobal?.(sound);
   } catch (err) {
     console.warn("moinens-soundpad | sound filters unavailable", err);
   }
-  return sound.play(options);
+}
+
+/** Drop the rack of a Sound that will never play (attachGlobal frees it on the Sound's "stop", which an unplayed Sound never fires). */
+export function releaseFilters(sound) {
+  if (sound?.playing) return;
+  try { sound?.dispatchEvent?.(new Event("stop")); } catch {}
 }
 
 const ready = () => !!game.audio && !game.audio.locked;
