@@ -42,7 +42,7 @@
  * multiplier of the cue's default gain (1 = 100% = the registering module's default), each user's own, like Foundry's Interface volume:
  * only the person who acts hears these sounds, so how loud they are is that person's choice. Applied on the next play (no re-register).
  * Playback is LOCAL (nothing is sent to other seats) on Foundry's Interface channel (game.audio.interface: the user's own Interface
- * volume applies) and goes through makeSound (local-mix.mjs: the one place a standalone Sound is made; Moinen's Sound Filters'
+ * volume applies) and goes through makeSound + playSound (local-mix.mjs: the one place a standalone Sound is made and started; Moinen's Sound Filters'
  * "everything" bar applies as to every one-shot of this module).
  * RESPONSIVENESS. Every file is loaded and decoded at registration (after the browser's audio unlock), its leading silence is measured
  * on the decoded samples and skipped (offset), and one loaded Sound per variant waits ready: Foundry's Sound#play of a loaded Sound
@@ -50,7 +50,7 @@
  * the same task as the caller's event handler. The used Sound is replaced in the background.
  * Nothing plays before the audio unlock (game.audio.locked): such a play is dropped (returns false).
  */
-import { makeSound, contextOf } from "./local-mix.mjs";
+import { makeSound, playSound, contextOf } from "./local-mix.mjs";
 import { addPartner, integrationOn, uiKey } from "./integrations.mjs";
 import { moduleOnServer } from "./packs.mjs";
 import { addArea, removeAreas, cancelHeld, pressStats } from "./ui-press.mjs";
@@ -177,7 +177,7 @@ class Variant {
       const dur = d.duration ? Math.min(d.duration, left) : null;
       const opts = { loop: false, volume: this.gain * volume, offset: this.offset };
       if (dur) opts.duration = dur;
-      sound.play(opts).catch(() => {});
+      playSound(sound, opts).catch(() => {});
       if (dur && d.fadeOut > 0 && dur * 1000 > d.fadeOut) sound.schedule?.(() => { try { sound.fade(0, { duration: d.fadeOut }); } catch {} }, this.offset + dur - d.fadeOut / 1000);
       this.cue.track(sound);
       const ctx = contextOf(CHANNEL);

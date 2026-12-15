@@ -33,19 +33,29 @@ export function contextOf(channel = "environment") {
 }
 
 /**
- * THE one place a standalone Sound is made (the engine's one-shots and this service): not a singleton (overlapping plays), loaded,
- * then put on Moinen's Sound Filters' "everything" rack when that module is on. Only after a successful load: a failed Sound never
- * plays, so it never fires the stop/end that removes its rack (the rack would leak).
+ * THE one place a standalone Sound is made (the engine's one-shots, ui cues and this service): not a singleton (overlapping
+ * plays), loaded. No filter rack yet: playSound attaches it.
  */
 export async function makeSound(src, context) {
   const sound = game.audio.create({ src, context, singleton: false, autoplay: false });
   await sound.load();
+  return sound;
+}
+
+/**
+ * THE one place a standalone Sound starts: Moinen's Sound Filters' "everything" rack (when that module and the owner's switch are on)
+ * is attached right before EVERY play, then Sound#play(options). The rack lives from its attach to the Sound's "stop"/"end"
+ * (moinens-sound-filters attachGlobal), so a Sound that plays again (a bed after its idle stop) needs it again, and a Sound that is
+ * loaded but never played (preload, a dropped shot, a spare ui cue) must never get one: it would stay in the filters' list for good
+ * (bughunt 6, SP-1). attachGlobal is idempotent while a rack is attached. Returns what Sound#play returns.
+ */
+export function playSound(sound, options) {
   try {
     if (!sound.failed && filtersAllowed() && game.modules.get(FILTERS_ID)?.active) game.modules.get(FILTERS_ID).api?.attachGlobal?.(sound);
   } catch (err) {
     console.warn("moinens-soundpad | sound filters unavailable", err);
   }
-  return sound;
+  return sound.play(options);
 }
 
 const ready = () => !!game.audio && !game.audio.locked;
@@ -84,7 +94,7 @@ class Bed {
         if ( this.sound.failed ) { this.failed = true; return; }
         if ( this.dead || this.target <= 0.0001 || this.sound.playing ) return;
         const dur = this.sound.duration || 0;
-        await this.sound.play({ loop: true, volume: 0, offset: dur ? this.offset % dur : 0 });
+        await playSound(this.sound, { loop: true, volume: 0, offset: dur ? this.offset % dur : 0 });
         if ( !this.dead ) this.#fade(this.target, ms);
       } catch (err) { this.failed = true; console.warn(`moinens-soundpad | local bed ${this.id}`, err); }
       finally { this.loading = null; }
@@ -150,7 +160,7 @@ class Mix {
       const opts = { loop: false, volume: gain, offset: off, delay: Math.max(0, -late) / 1000 };
       if ( dur !== null ) opts.duration = Math.min(dur, left);
       const playFor = opts.duration ?? left;
-      sound.play(opts).then(() => {
+      playSound(sound, opts).then(() => {
         entry.pending = false;
         if ( fadeOut > 0 && playFor * 1000 > fadeOut ) sound.schedule?.(() => { try { sound.fade(0, { duration: fadeOut }); } catch {} }, off + playFor - fadeOut / 1000);
       }).catch(() => { entry.pending = false; });

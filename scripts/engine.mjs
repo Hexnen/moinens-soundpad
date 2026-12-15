@@ -13,7 +13,7 @@
  */
 
 import { migratePath } from "./paths.mjs";
-import { makeSound } from "./local-mix.mjs";
+import { makeSound, playSound } from "./local-mix.mjs";
 import { pickSprite } from "./sprite-playback.mjs";
 
 import { MODULE_ID, ownFlag, ownFlags } from "./ids.mjs";
@@ -464,9 +464,9 @@ export class SoundPadEngine {
 
   async #makeSound(layer, { preferLocal } = {}) {
     // Not a singleton (v14's `singleton` default would ignore play() while one plays:
-    // no overlapping hits), loaded, then on Moinen's Sound Filters' "everything" rack
-    // (loops are PlaylistSounds and get it on their own). One helper, shared with the
-    // local mix service other modules use (local-mix.mjs makeSound).
+    // no overlapping hits), loaded. Played through local-mix.mjs playSound, which puts it
+    // on Moinen's Sound Filters' "everything" rack (loops are PlaylistSounds and get it
+    // on their own). Shared with the local mix service other modules use.
     return makeSound(this.resolveSrc(layer, { preferLocal }), this.#contextFor(layer));
   }
 
@@ -491,12 +491,12 @@ export class SoundPadEngine {
     if (Array.isArray(layer.sprites) && layer.sprites.length) {
       const seg = pickSprite(layer.sprites);
       play.offset = seg.offset;
-      sound.play(play);
+      playSound(sound, play);
       entry = { sound, padId, layerId: layer.id, offset: seg.offset, duration: seg.duration };
       sound.schedule?.(() => sound.stop(), seg.offset + seg.duration);
       spriteStopGuard(sound, seg);
     } else {
-      sound.play(play);
+      playSound(sound, play);
       entry = { sound, padId, layerId: layer.id, offset: 0, duration: sound.duration || 0 };
     }
     this.#oneshots.set(key, entry);

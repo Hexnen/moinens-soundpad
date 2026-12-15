@@ -18,7 +18,7 @@ globalThis.game = {
   audio: { locked: false, environment: "ENV", music: "MUS", create: (o) => { const s = new FakeSound(o); made.push(s); return s; }, buffers: { getBuffer: () => null } },
   modules: new Map()
 };
-const { createLocalApi, contextOf, makeSound, setFiltersGate, closeAllMixes } = await import("../scripts/local-mix.mjs");
+const { createLocalApi, contextOf, makeSound, playSound, setFiltersGate, closeAllMixes } = await import("../scripts/local-mix.mjs");
 const PADS = { darkforest: { layers: [{ id: "bg_3", label: "Light Rain", gain: 0.4, local: "tabletop-audio/darkforest/rain.ogg" }, { id: "bg_9", label: "Remote only" }] } };
 const api = createLocalApi({ getPad: async (id) => PADS[id] ?? null, localSrc: (l) => l.local ?? null });
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -98,13 +98,13 @@ test("Sound Filters hookup follows the owner's switch (setFiltersGate)", async (
   const attached = [];
   game.modules.set("moinens-sound-filters", { active: true, api: { attachGlobal: (s) => attached.push(s.src) } });
   try {
-    await makeSound("a.ogg", "ENV");
+    await playSound(await makeSound("a.ogg", "ENV"), {});
     setFiltersGate(() => false);
-    await makeSound("b.ogg", "ENV");
+    await playSound(await makeSound("b.ogg", "ENV"), {});
     setFiltersGate(() => true);
-    await makeSound("c.ogg", "ENV");
+    await playSound(await makeSound("c.ogg", "ENV"), {});
     setFiltersGate(null); // unset = on
-    await makeSound("d.ogg", "ENV");
+    await playSound(await makeSound("d.ogg", "ENV"), {});
     assert.deepEqual(attached, ["a.ogg", "c.ogg", "d.ogg"]);
   } finally {
     game.modules.delete("moinens-sound-filters");
