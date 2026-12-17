@@ -919,8 +919,8 @@ export class SoundPadApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // players over the socket.
     if (!looped) {
       const volume = this.#gainFor(padId, layerId, layer.gain);
-      await TAS.engine.playOneShot(padId, layer, { volume, preferLocal });
-      if (TAS.canBroadcast()) emit({ action: "oneshot", padId, layerId, layer, volume });
+      const sent = await TAS.engine.playOneShot(padId, layer, { volume, preferLocal });
+      if (sent !== false && TAS.canBroadcast()) emit({ action: "oneshot", padId, layerId, layer, volume });
       target.classList.add("tas-flash");
       window.setTimeout(() => target.classList.remove("tas-flash"), 350);
       return;

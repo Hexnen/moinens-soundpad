@@ -70,6 +70,8 @@ export class SoundPadEngine {
   #liveSounds = new Set();
   /** Mirrored one-shot Sound -> id of the GM whose mix started it (see stopManual(owner)). */
   #soundOwner = new WeakMap();
+  /** Stops so far (all, mirrored, per GM): a one-shot still loading when one arrives must not start. */
+  #stops = { all: 0, mirrored: 0, owner: new Map() };
   /** In-flight managed-playlist creation (so rapid first clicks create only one). */
   #plCreating = null;
   /** Debounced PlaylistSound volume writes, keyed by tile key. */
@@ -476,6 +478,7 @@ export class SoundPadEngine {
     // the first click. Transient SFX that can't play now are simply dropped.
     if (!game.audio || game.audio.locked) return;
     const vol = volume ?? layer.gain ?? 0.7;
+    const mark = this.#stopMark(owner);
     let sound;
     try {
       sound = await this.#makeSound(layer, { preferLocal });
@@ -483,6 +486,8 @@ export class SoundPadEngine {
       console.error(`${MODULE_ID} | failed to load`, layer, err);
       return;
     }
+    // Stopped while loading (a long file over the network): `false`, so the caller does not mirror it either.
+    if (mark !== this.#stopMark(owner)) return false;
     // load() swallows errors and marks the Sound failed (play() is then a no-op).
     if (sound.failed) return;
     const key = this.key(padId, layer.id);
@@ -508,6 +513,11 @@ export class SoundPadEngine {
     };
     sound.addEventListener?.("stop", drop, { once: true });
     sound.addEventListener?.("end", drop, { once: true });
+  }
+
+  #stopMark(owner) {
+    const s = this.#stops;
+    return owner ? `${s.all}:${s.mirrored}:${s.owner.get(owner) ?? 0}` : `${s.all}`;
   }
 
   // --- auto-repeat (manual; mirrored to players via socket) ----------------
@@ -561,6 +571,7 @@ export class SoundPadEngine {
    */
   stopManual(owner) {
     if (owner) {
+      this.#stops.owner.set(owner, (this.#stops.owner.get(owner) ?? 0) + 1);
       for (const [key, r] of [...this.#repeaters]) {
         if (r.owner !== owner) continue;
         window.clearTimeout(r.id);
@@ -578,6 +589,7 @@ export class SoundPadEngine {
       }
       return;
     }
+    this.#stops.all++;
     for (const [, r] of [...this.#repeaters]) window.clearTimeout(r.id);
     this.#repeaters.clear();
     for (const s of [...this.#liveSounds]) { try { s.stop(); } catch {} }
@@ -588,6 +600,7 @@ export class SoundPadEngine {
 
   /** Stop every mirrored transient sound (any owner); this client's own mix keeps playing. */
   stopMirrored() {
+    this.#stops.mirrored++;
     const owners = new Set();
     for (const r of this.#repeaters.values()) if (r.owner) owners.add(r.owner);
     for (const s of this.#liveSounds) {
