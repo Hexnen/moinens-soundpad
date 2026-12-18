@@ -2,7 +2,7 @@
   "id": "moinens-soundpad",
   "title": "Moinen's SoundPad",
   "description": "Native, in-Foundry recreation of the Tabletop Audio SoundPads: layered ambience, one-shots and music mixed live and broadcast to your players. Pad layouts are pre-cached as local data; audio streams from Tabletop Audio's CDN or an optional local copy. For personal use — support Tabletop Audio on Patreon.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -39,6 +39,6 @@
   },
   "url": "https://github.com/Hexnen/moinens-soundpad",
   "manifest": "https://github.com/Hexnen/moinens-soundpad/releases/latest/download/module.json",
-  "download": "https://github.com/Hexnen/moinens-soundpad/releases/download/v1.0.0/module.zip",
+  "download": "https://github.com/Hexnen/moinens-soundpad/releases/download/v1.0.1/module.zip",
   "bugs": "https://github.com/Hexnen/moinens-soundpad/issues"
 }
