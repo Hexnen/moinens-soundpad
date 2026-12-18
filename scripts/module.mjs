@@ -480,6 +480,8 @@ life.once("ready", async () => {
   // create/delete hooks receive (doc, options, userId) — no change diff.
   life.on("createPlaylistSound", (doc) => rerender(doc));
   life.on("deletePlaylistSound", (doc) => rerender(doc));
+  // Deleting the live mix itself fires no sound hooks: without this an open window keeps showing its tiles as playing.
+  life.on("deletePlaylist", (playlist) => { if (ownFlag(playlist, "managed")) rerenderApps(); });
   // The 10s position-saver only touches pausedTime — don't re-render for that.
   const onlyPosition = (changes) =>
     !!changes && Object.keys(changes).every((k) => k === "pausedTime" || k === "_id");
